@@ -1,0 +1,130 @@
+
+////////////////////
+// HLAEImport
+
+
+class HLAEImport : MenuPlugin
+{
+public:
+  HLAEImport();
+
+  GetID();
+
+  GetName();
+  GetHelp();
+
+  GetIcon();
+  GetIconState();
+
+  Execute(doc);
+
+  RestoreLayout(secret);
+  var fn;
+}
+
+HLAEImport::HLAEImport() 
+{
+  // Call the parent constructor
+  super(); 
+
+  // TODO: Initialize any local variables etc.
+}
+
+HLAEImport::GetID() 
+{ 
+return 1024034;
+}
+
+
+HLAEImport::GetName()
+{
+return "Convert to Keyframes";
+}
+
+HLAEImport::GetHelp()
+{ 
+return "The following plugin is a simple script for converting an animation to Keyframes. Source of that script is written by Adam Swaab, modified by msthavoc";
+}
+
+HLAEImport::GetIcon()
+{ 
+  var fn = GeGetRootFilename(); 
+  fn->RemoveLast();             
+  fn->AddLast("icon.tif");  
+  var bm = new(BaseBitmap, 1, 1);
+  bm->Load(fn); 
+  return bm;
+}
+
+HLAEImport::GetIconState()
+{ 
+return FALSE;
+}
+
+
+HLAEImport::Execute(doc)
+{
+var fps = doc->GetFps();				
+var getmaxtime = doc->GetMaxTime();	
+var lastframe = doc->GetTime()->GetFrame(fps); //frame befor starting the script
+CallCommand(12501); //jumps to start position	
+var userStartTime = doc->GetTime()->GetFrame(fps);
+var userEndTime = getmaxtime->GetFrame(fps);	
+
+var bakeStartTime = GetActiveDocument()->GetTime(); //needed to initialize a BaseTime object
+bakeStartTime->SetFrame(userStartTime, fps);
+
+doc->SetTime(bakeStartTime); //set the time slider to the user's start time
+var currentFrame = GetActiveDocument()->GetTime()->GetFrame(fps);
+StatusSetText("Convert to Keyframes");
+
+for (userStartTime = doc->GetTime()->GetFrame(fps);  currentFrame <= userEndTime      ;userStartTime++)
+			 {
+				StopAllThreads();
+				StatusSetBar( currentFrame / userEndTime );
+				bakeStartTime->SetFrame(userStartTime, fps); //needed to convert frame to BaseTime
+				doc->SetTime(bakeStartTime);//SendPlayhead to next frame
+				var redraw = DrawViews(DA_STATICBREAK);
+				EventAdd(EVENT_ANIMATE);
+				CallCommand(12410);//record
+				if(redraw == TRUE) currentFrame = GetActiveDocument()->GetTime()->GetFrame(fps); 
+				 
+
+				
+				 
+				 
+				 
+
+
+			 }
+			 
+
+
+var bakeStartTime = GetActiveDocument()->GetTime(); //needed to initialize a BaseTime object
+bakeStartTime->SetFrame(lastframe, fps);
+
+StatusSetText("finished");
+doc->AnimateDocument(ANIMATE_QUICK);
+doc->SetTime(bakeStartTime);
+CallCommand(200000011); 	
+
+
+}
+
+HLAEImport::RestoreLayout(secret)
+{
+  // TODO: If you have brought up a non-modal dialog, reopen it here if needed and call d->RestoreLayout(secret)
+}
+
+/////////
+// Main
+
+main()
+{
+
+  Register(HLAEImport);
+  println ("Loaded Convert to Keyframes");
+
+
+
+}
